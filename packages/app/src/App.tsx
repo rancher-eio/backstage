@@ -26,6 +26,7 @@ import { entityPage } from './components/catalog/EntityPage';
 import { searchPage } from './components/search/SearchPage';
 import { Root } from './components/Root';
 
+import CssBaseline from '@material-ui/core/CssBaseline';
 import { AlertDisplay, OAuthRequestDialog } from '@backstage/core-components';
 import { createApp } from '@backstage/app-defaults';
 import { AppRouter, FlatRoutes } from '@backstage/core-app-api';
@@ -97,6 +98,11 @@ const routes = (
 
 export default app.createRoot(
   <>
+    {/* UnifiedThemeProvider renders only the styles/theme providers, so nothing
+        applies the Material UI baseline. Without it `body` keeps the browser
+        defaults (white background, black text, 8px margin, content-box), which
+        breaks dark mode and makes the sidebar's padding overflow every page. */}
+    <CssBaseline />
     <AlertDisplay />
     <OAuthRequestDialog />
     <AppRouter>
