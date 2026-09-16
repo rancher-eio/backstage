@@ -29,6 +29,13 @@ backend.add(import('@backstage/plugin-auth-backend'));
 backend.add(import('@backstage/plugin-auth-backend-module-guest-provider'));
 // See https://backstage.io/docs/auth/guest/provider
 
+// Deployments sit behind oauth2-proxy, which authenticates at the Traefik edge
+// and forwards the GitHub login. This registers the `oauth2Proxy` provider with
+// a resolver that reads the header our forwardAuth setup actually delivers; see
+// the module for why the upstream one does not work here. Without it `user.ref`
+// is empty in scaffolder templates and requests are attributed to @unknown.
+backend.add(import('./modules/oauth2ProxyAuthRequestUser'));
+
 // catalog plugin
 backend.add(import('@backstage/plugin-catalog-backend'));
 backend.add(

@@ -27,7 +27,12 @@ import { searchPage } from './components/search/SearchPage';
 import { Root } from './components/Root';
 
 import CssBaseline from '@material-ui/core/CssBaseline';
-import { AlertDisplay, OAuthRequestDialog } from '@backstage/core-components';
+import {
+  AlertDisplay,
+  OAuthRequestDialog,
+  ProxiedSignInPage,
+  SignInPage,
+} from '@backstage/core-components';
 import { createApp } from '@backstage/app-defaults';
 import { AppRouter, FlatRoutes } from '@backstage/core-app-api';
 import { CatalogGraphPage } from '@backstage/plugin-catalog-graph';
@@ -36,6 +41,21 @@ import { catalogEntityCreatePermission } from '@backstage/plugin-catalog-common/
 
 const app = createApp({
   apis,
+  components: {
+    // oauth2-proxy already authenticates every request at the Traefik edge and
+    // forwards the GitHub login in X-Forwarded-User. Without a SignInPage the
+    // app never trades that for a Backstage identity, so the scaffolder sees no
+    // user and every request is attributed to @unknown.
+    //
+    // `yarn start` and the unit tests have no proxy in front of them, so
+    // anything that is not a production bundle keeps guest.
+    SignInPage: props =>
+      process.env.NODE_ENV === 'production' ? (
+        <ProxiedSignInPage {...props} provider="oauth2Proxy" />
+      ) : (
+        <SignInPage {...props} auto providers={['guest']} />
+      ),
+  },
   bindRoutes({ bind }) {
     bind(catalogPlugin.externalRoutes, {
       createComponent: scaffolderPlugin.routes.root,
