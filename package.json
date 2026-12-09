@@ -29,20 +29,30 @@
     ]
   },
   "devDependencies": {
-    "@backstage/cli": "^0.36.4",
+    "@backstage/cli": "^0.36.8",
     "@backstage/e2e-test-utils": "^0.1.2",
     "@jest/environment-jsdom-abstract": "^30.0.0",
     "@playwright/test": "^1.32.3",
     "@types/jest": "^30.0.0",
     "jest": "^30.2.0",
     "jsdom": "^27.1.0",
-    "node-gyp": "^10.0.0",
+    "node-gyp": "^11.5.0",
     "prettier": "^2.3.2",
     "typescript": "~5.8.0"
   },
   "resolutions": {
     "@types/react": "^18",
-    "@types/react-dom": "^18"
+    "@types/react-dom": "^18",
+    "dompurify@npm:=3.2.6": "3.5.1",
+    "fast-xml-parser@npm:5.2.5": "5.12.1",
+    "js-yaml@npm:=4.1.1": "4.3.3",
+    "lodash@npm:~4.17.21": "4.18.1",
+    "minimatch@npm:3.1.2": "3.1.5",
+    "prismjs@npm:~1.27.0": "1.30.0",
+    "qs@npm:~6.14.0": "6.17.1",
+    "qs@npm:~6.15.1": "6.17.1",
+    "webpack-dev-server@npm:5.2.2": "5.2.7",
+    "websocket-driver@npm:^0.7.4": "0.8.3"
   },
   "prettier": "@backstage/cli/config/prettier",
   "lint-staged": {

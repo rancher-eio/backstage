@@ -101,6 +101,20 @@ $ yarn start
 
 Check [upgrade helper](https://backstage.github.io/upgrade-helper/) for breaking changes.
 
+### After every upgrade
+
+`versions:bump` only touches `@backstage/*` packages, so update the `@backstage-community/*` plugins and `@octokit/rest` by hand.
+
+Then make sure there's only one version of `@backstage/plugin-auth-node`:
+
+```bash
+$ yarn why @backstage/plugin-auth-node | grep -oE 'plugin-auth-node@npm:[0-9.]+' | sort -u
+```
+
+If you see two, the oauth2-proxy sign-in quietly stops working and every scaffolder run shows up as `@unknown`. Running `yarn dedupe` usually fixes it.
+
+Finally, look over `resolutions` in `package.json` and remove any entry that upstream has already caught up with.
+
 ## Building & Deploying
 
 The multi-arch image build and push is driven by [`just`](https://github.com/casey/just),
@@ -164,3 +178,48 @@ Check [upgrade helper](https://backstage.github.io/upgrade-helper/) for breaking
 - **Scaffolder**: Software templates for self-service
 
 See [Backstage plugins](https://backstage.io/plugins/) for available integrations.
+
+## Custom features
+
+These are things we've built on top of stock Backstage, so you won't find them in the upstream docs.
+
+### Signing in through oauth2-proxy
+
+In production, oauth2-proxy sits in front of Backstage and handles the GitHub login. It passes the username along in the `X-Auth-Request-User` header, and Backstage signs you in as that user. That's how scaffolder templates know who ran them.
+
+We use our own module for this, [`oauth2ProxyAuthRequestUser.ts`](packages/backend/src/modules/oauth2ProxyAuthRequestUser.ts), because the upstream one looks for a different header that our setup never sends. Locally (`yarn start`) there's no proxy, so you're signed in as a guest instead.
+
+The config needs to look exactly like this. Adding options to the resolver stops the auth plugin from starting:
+
+```yaml
+auth:
+  providers:
+    oauth2Proxy:
+      signIn:
+        resolvers:
+          - resolver: authRequestUserMatchingUserEntityName
+```
+
+Since Backstage trusts that header, it should only ever be reachable through oauth2-proxy.
+
+### GitHub lookup
+
+This gives scaffolder templates dropdowns for picking GitHub members, teams and repos, and an action that double-checks those names before a template uses them.
+
+Every 6 hours the backend pulls the repos, teams and members for each org in the config. If something's missing, users can hit the reload button next to the field (once every 15 minutes per org). If GitHub is down, the last good copy is kept.
+
+To add an org, add it to the list, make sure the GitHub App is installed on it, and restart Backstage. You don't need to rebuild the image.
+
+```yaml
+githubLookup:
+  orgs: [rancherlabs, rancher]
+```
+
+In a template you can use two fields:
+
+- `GithubLookup` with `ui:options.resource` set to `orgs`, `teams`, `repos` or `members`. Make it `type: array` to allow picking more than one. Set `allowNew: true` when the user is naming something new, such as a repo; the field then warns if the name is already taken.
+- `GithubUsernames`, a text box where people can paste a list of usernames. It flags anyone who isn't in the org.
+
+The `github:lookup:check` action takes an `org` plus lists of `members`, `teams` and `repos`. It returns the names with GitHub's capitalization, plus any warnings. It never fails a run; unknown names are passed through and reported.
+
+There's a working example in [`examples/github-lookup/template.yaml`](examples/github-lookup/template.yaml).
