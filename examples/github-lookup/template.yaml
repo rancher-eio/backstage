@@ -1,0 +1,80 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: github-lookup-test
+  title: GitHub lookup test
+  description: Try the GitHub lookup fields and the github:lookup:check action. Creates nothing.
+spec:
+  owner: user:guest
+  type: test
+  parameters:
+    - title: Organization
+      required: [org]
+      properties:
+        org:
+          title: Organization
+          type: string
+          ui:field: GithubLookup
+          ui:options:
+            resource: orgs
+    - title: Pick existing things
+      properties:
+        team:
+          title: Team
+          type: string
+          ui:field: GithubLookup
+          ui:options:
+            resource: teams
+        repos:
+          title: Repositories
+          type: array
+          items:
+            type: string
+          ui:field: GithubLookup
+          ui:options:
+            resource: repos
+        members:
+          title: Members
+          type: array
+          items:
+            type: string
+          ui:field: GithubLookup
+          ui:options:
+            resource: members
+        pasted:
+          title: Paste usernames
+          description: One per line, or separated by commas or spaces.
+          type: string
+          ui:field: GithubUsernames
+        newRepo:
+          title: New repository name
+          description: Warns if the name is already taken.
+          type: string
+          ui:field: GithubLookup
+          ui:options:
+            resource: repos
+            allowNew: true
+  steps:
+    - id: check
+      name: Check names
+      action: github:lookup:check
+      input:
+        org: ${{ parameters.org }}
+        teams: ${{ [parameters.team] if parameters.team else [] }}
+        repos: ${{ parameters.repos or [] }}
+        members: ${{ parameters.members or [] }}
+    - id: log
+      name: Show result
+      action: debug:log
+      input:
+        message: |
+          Teams: ${{ steps.check.output.teams | join(', ') }}
+          Repos: ${{ steps.check.output.repos | join(', ') }}
+          Members: ${{ steps.check.output.members | join(', ') }}
+          Pasted: ${{ parameters.pasted or '_none_' }}
+          Warnings:
+          ${{ steps.check.output.warnings | join('\n') or '_none_' }}
+  output:
+    text:
+      - title: Warnings
+        content: ${{ steps.check.output.warnings | join('\n\n') or 'None' }}

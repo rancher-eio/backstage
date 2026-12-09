@@ -21,15 +21,18 @@ import {
  * the value is the GitHub login, which is what the scaffolder templates need
  * for "Requested by @<name>" to be a real mention.
  *
- * No `optionsSchema`, because threading a zod schema through this factory's
- * generics makes tsc recurse until it dies.
+ * Takes no options, so the config entry must be a bare
+ * `- resolver: authRequestUserMatchingUserEntityName`. A factory built without
+ * an `optionsSchema` throws `sign-in resolver does not accept options` as soon
+ * as config passes it anything, which fails the whole auth plugin at startup
+ * and turns every `/api/auth/*` call into a 503. Adding a schema is not an
+ * option either -- threading zod through this factory's generics makes tsc
+ * recurse until it dies -- so the catalog fallback below is unconditional
+ * rather than configurable. Nothing ingests User entities yet, so requiring a
+ * catalog hit would lock everyone out.
  */
 const authRequestUserMatchingUserEntityName = createSignInResolverFactory({
-  create(options): SignInResolver<OAuth2ProxyResult> {
-    const { dangerouslyAllowSignInWithoutUserInCatalog } = (options ?? {}) as {
-      dangerouslyAllowSignInWithoutUserInCatalog?: boolean;
-    };
-
+  create(): SignInResolver<OAuth2ProxyResult> {
     return async (info, ctx) => {
       const name = info.result.getHeader('x-auth-request-user');
       if (!name) {
@@ -42,11 +45,7 @@ const authRequestUserMatchingUserEntityName = createSignInResolverFactory({
 
       return ctx.signInWithCatalogUser(
         { entityRef: { name } },
-        {
-          dangerousEntityRefFallback: dangerouslyAllowSignInWithoutUserInCatalog
-            ? { entityRef: { name } }
-            : undefined,
-        },
+        { dangerousEntityRefFallback: { entityRef: { name } } },
       );
     };
   },

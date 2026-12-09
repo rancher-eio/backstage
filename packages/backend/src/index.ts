@@ -7,6 +7,8 @@
  */
 
 import { createBackend } from '@backstage/backend-defaults';
+import { githubLookupPlugin } from './plugins/githubLookup/plugin';
+import { scaffolderModuleGithubLookup } from './plugins/githubLookup/action';
 
 const backend = createBackend();
 
@@ -69,5 +71,8 @@ backend.add(import('@backstage/plugin-kubernetes-backend'));
 // notifications and signals plugins
 backend.add(import('@backstage/plugin-notifications-backend'));
 backend.add(import('@backstage/plugin-signals-backend'));
+
+backend.add(githubLookupPlugin);
+backend.add(scaffolderModuleGithubLookup);
 
 backend.start();

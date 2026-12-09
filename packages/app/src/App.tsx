@@ -10,6 +10,11 @@ import {
   catalogImportPlugin,
 } from '@backstage/plugin-catalog-import';
 import { ScaffolderPage, scaffolderPlugin } from '@backstage/plugin-scaffolder';
+import { ScaffolderFieldExtensions } from '@backstage/plugin-scaffolder-react';
+import {
+  GithubLookupFieldExtension,
+  GithubUsernamesFieldExtension,
+} from './scaffolder/githubLookup';
 import { orgPlugin } from '@backstage/plugin-org';
 import { SearchPage } from '@backstage/plugin-search';
 import { TechRadarPage } from '@backstage-community/plugin-tech-radar';
@@ -43,9 +48,9 @@ const app = createApp({
   apis,
   components: {
     // oauth2-proxy already authenticates every request at the Traefik edge and
-    // forwards the GitHub login in X-Forwarded-User. Without a SignInPage the
-    // app never trades that for a Backstage identity, so the scaffolder sees no
-    // user and every request is attributed to @unknown.
+    // forwards the GitHub login in X-Auth-Request-User. Without a SignInPage
+    // the app never trades that for a Backstage identity, so the scaffolder
+    // sees no user and every request is attributed to @unknown.
     //
     // `yarn start` and the unit tests have no proxy in front of them, so
     // anything that is not a production bundle keeps guest.
@@ -94,7 +99,12 @@ const routes = (
         <ReportIssue />
       </TechDocsAddons>
     </Route>
-    <Route path="/create" element={<ScaffolderPage />} />
+    <Route path="/create" element={<ScaffolderPage />}>
+      <ScaffolderFieldExtensions>
+        <GithubLookupFieldExtension />
+        <GithubUsernamesFieldExtension />
+      </ScaffolderFieldExtensions>
+    </Route>
     <Route path="/api-docs" element={<ApiExplorerPage />} />
     <Route
       path="/tech-radar"
